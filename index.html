@@ -1,0 +1,786 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RentMe | Find Your Home in Bengaluru</title>
+<meta name="description" content="Find PGs, rooms and rental homes across Bengaluru.">
+<meta name="theme-color" content="#f46b25">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+--orange:#f46b25;
+--orange-dark:#df5415;
+--black:#171717;
+--muted:#777;
+--bg:#fffaf6;
+--border:#eee8e2;
+--shadow:0 12px 35px rgba(40,25,10,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;color:var(--black);background:#fff}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{text-decoration:none;color:inherit}
+.container{width:min(1160px,92%);margin:auto}
+.topbar{background:#171717;color:white;text-align:center;padding:9px;font-size:12px}
+.topbar span{color:#ff9a63;font-weight:800}
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--border)}
+.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{font:800 27px Manrope,sans-serif;letter-spacing:-1.5px}
+.logo span{color:var(--orange)}
+.navlinks{display:flex;align-items:center;gap:28px;font-size:14px;font-weight:600}
+.navlinks a:hover{color:var(--orange)}
+.nav-actions{display:flex;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 19px;font-weight:700;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{transform:translateY(-2px)}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{background:var(--orange-dark)}
+.btn-dark{background:#171717;color:#fff}
+.btn-light{background:#fff1e8;color:var(--orange)}
+.btn-outline{background:#fff;border:1px solid var(--border)}
+.hero{background:linear-gradient(120deg,#fff5ed,#fffaf6 55%,#ffe8d8);padding:76px 0 65px;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:370px;height:370px;background:#ffdbc4;border-radius:50%;right:-100px;top:-130px;filter:blur(2px);opacity:.55}
+.hero-content{position:relative;z-index:1;max-width:760px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--orange-dark);background:#fff;border:1px solid #ffe0cc;border-radius:30px;padding:8px 13px;font-size:12px;font-weight:800}
+.hero h1{font:800 clamp(38px,6vw,66px)/1.08 Manrope,sans-serif;letter-spacing:-3px;margin:22px 0 18px}
+.hero h1 span{color:var(--orange)}
+.hero p{color:#666;font-size:17px;line-height:1.7;max-width:590px}
+.searchbox{margin-top:32px;background:#fff;padding:12px;border-radius:18px;display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px;box-shadow:var(--shadow);max-width:920px}
+.search-field{padding:8px 12px;border-right:1px solid var(--border)}
+.search-field label{display:block;font-size:11px;color:#888;font-weight:800;text-transform:uppercase;margin-bottom:7px}
+.search-field input,.search-field select{width:100%;border:0;outline:0;background:transparent;font-weight:600;color:#333;min-width:0}
+.search-btn{align-self:stretch;padding:0 25px}
+.stats{display:flex;gap:35px;margin-top:28px;flex-wrap:wrap}
+.stat strong{font:800 23px Manrope}
+.stat small{display:block;color:#888;font-size:12px;margin-top:3px}
+.section{padding:65px 0}
+.section-soft{background:var(--bg)}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:28px}
+.section-head h2{font:800 clamp(25px,4vw,35px) Manrope;letter-spacing:-1.2px}
+.section-head p{color:#888;font-size:14px;margin-top:7px}
+.areas{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.area{padding:20px 15px;border:1px solid var(--border);border-radius:17px;background:#fff;transition:.2s;text-align:left}
+.area:hover{border-color:#ffc49f;transform:translateY(-4px);box-shadow:var(--shadow)}
+.area-icon{font-size:27px;margin-bottom:14px}
+.area strong{display:block;font-size:15px}
+.area small{color:#888;display:block;margin-top:5px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.filters input,.filters select{padding:12px 14px;border:1px solid var(--border);border-radius:11px;background:#fff;outline:none;min-width:145px;flex:1}
+.filters input:focus,.filters select:focus{border-color:var(--orange)}
+.listing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.property{border:1px solid var(--border);border-radius:18px;overflow:hidden;background:#fff;transition:.25s}
+.property:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.property-image{height:215px;position:relative;background:#f5eee8}
+.property-image img{width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;top:13px;left:13px;background:#fff;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}
+.heart{position:absolute;top:12px;right:12px;background:#fff;border:0;width:36px;height:36px;border-radius:50%;font-size:18px}
+.property-content{padding:18px}
+.property-content h3{font:800 17px Manrope;margin-bottom:8px}
+.location{color:#888;font-size:13px}
+.price{font:800 22px Manrope;color:var(--orange);margin:15px 0 12px}
+.price small{font:500 12px DM Sans;color:#888}
+.amenities{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}
+.amenity{background:#f7f5f2;border-radius:7px;padding:6px 9px;font-size:11px;color:#666}
+.card-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--border)}
+.card-bottom small{color:#888}
+.empty{grid-column:1/-1;text-align:center;padding:55px 20px;color:#888;border:1px dashed #ddd;border-radius:15px}
+.empty strong{display:block;color:#333;font-size:18px;margin-bottom:8px}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.how-card{padding:27px;border:1px solid var(--border);border-radius:18px;background:white}
+.how-number{width:44px;height:44px;background:#fff0e5;color:var(--orange);border-radius:13px;display:grid;place-items:center;font-weight:800;font-size:18px}
+.how-card h3{margin:20px 0 9px;font:800 18px Manrope}
+.how-card p{color:#888;font-size:14px;line-height:1.7}
+.owner-banner{background:#171717;color:#fff;border-radius:24px;padding:42px;display:flex;align-items:center;justify-content:space-between;gap:25px}
+.owner-banner h2{font:800 30px Manrope;margin-bottom:10px}
+.owner-banner p{color:#bbb;line-height:1.6}
+.faq-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+details{border:1px solid var(--border);border-radius:13px;padding:18px;background:white}
+summary{font-weight:700;cursor:pointer}
+details p{color:#888;font-size:14px;line-height:1.6;margin-top:12px}
+footer{background:#171717;color:#fff;padding:48px 0 22px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:35px}
+footer p,footer a{color:#aaa;font-size:13px;line-height:1.9}
+footer h4{margin-bottom:13px}
+footer a:hover{color:#fff}
+.footer-bottom{border-top:1px solid #333;margin-top:30px;padding-top:20px;color:#888;font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:100;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modal-box{background:#fff;width:min(540px,100%);max-height:90vh;overflow:auto;border-radius:20px;padding:25px;position:relative}
+.modal-close{position:absolute;right:17px;top:15px;border:0;background:#f4f4f4;border-radius:50%;width:34px;height:34px;font-size:19px}
+.modal-box h2{font:800 23px Manrope;margin:5px 40px 18px 0}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:800;margin-bottom:7px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;outline:none}
+.form-group textarea{min-height:90px;resize:vertical}
+.form-note{font-size:12px;color:#888;line-height:1.6;margin:12px 0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#171717;color:white;padding:13px 20px;border-radius:12px;z-index:200;display:none;box-shadow:var(--shadow);font-size:13px}
+.toast.show{display:block}
+.detail-image{width:100%;height:220px;object-fit:cover;border-radius:13px}
+.detail-price{font:800 25px Manrope;color:var(--orange);margin:15px 0}
+.detail-description{color:#777;font-size:14px;line-height:1.7}
+@media(max-width:900px){
+.listing-grid{grid-template-columns:repeat(2,1fr)}
+.areas{grid-template-columns:repeat(3,1fr)}
+.searchbox{grid-template-columns:1fr 1fr}
+.search-field:nth-child(2){border-right:0}
+.search-btn{min-height:48px}
+}
+@media(max-width:600px){
+.nav{height:65px}
+.navlinks{display:none}
+.nav-actions .btn-outline{display:none}
+.hero{padding:55px 0}
+.hero h1{letter-spacing:-2px}
+.hero p{font-size:15px}
+.searchbox{grid-template-columns:1fr;padding:13px}
+.search-field{border-right:0;border-bottom:1px solid var(--border);padding:9px}
+.search-btn{min-height:48px}
+.stats{gap:20px}
+.section{padding:48px 0}
+.areas{grid-template-columns:repeat(2,1fr)}
+.listing-grid{grid-template-columns:1fr}
+.how-grid{grid-template-columns:1fr}
+.owner-banner{padding:27px;display:block}
+.owner-banner .btn{margin-top:20px}
+.faq-grid{grid-template-columns:1fr}
+.footer-grid{grid-template-columns:1fr 1fr}
+.footer-grid>div:first-child{grid-column:1/-1}
+.section-head{align-items:start;flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+Bengaluru's rental discovery platform · <span>Find your next home</span>
+</div>
+
+<header>
+<div class="container nav">
+<a class="logo" href="#">rent<span>me.</span></a>
+<nav class="navlinks">
+<a href="#explore">Explore homes</a>
+<a href="#areas">Popular areas</a>
+<a href="#how">How it works</a>
+<a href="#owners">For owners</a>
+</nav>
+<div class="nav-actions">
+<button class="btn btn-outline" onclick="scrollToListings()">Find a home</button>
+<button class="btn btn-orange" onclick="openOwnerModal()">+ List property</button>
+</div>
+</div>
+</header>
+
+<section class="hero">
+<div class="container">
+<div class="hero-content">
+<div class="eyebrow">🏠 RENTAL HOMES IN BENGALURU</div>
+<h1>Find a place<br>that feels like <span>home.</span></h1>
+<p>Discover PGs, shared rooms and rental homes across Bengaluru. Explore properties, compare prices and find a place that fits your life.</p>
+
+<div class="searchbox">
+<div class="search-field">
+<label>Location</label>
+<input id="heroArea" placeholder="Area or neighbourhood">
+</div>
+<div class="search-field">
+<label>Property type</label>
+<select id="heroType">
+<option value="">All types</option>
+<option value="PG">PG</option>
+<option value="Single Room">Single Room</option>
+<option value="Shared Room">Shared Room</option>
+<option value="1BHK">1 BHK</option>
+<option value="2BHK">2 BHK</option>
+</select>
+</div>
+<div class="search-field">
+<label>Maximum budget</label>
+<select id="heroBudget">
+<option value="">Any budget</option>
+<option value="5000">₹5,000</option>
+<option value="8000">₹8,000</option>
+<option value="12000">₹12,000</option>
+<option value="18000">₹18,000</option>
+<option value="25000">₹25,000</option>
+<option value="40000">₹40,000</option>
+</select>
+</div>
+<button class="btn btn-orange search-btn" onclick="heroSearch()">Search homes →</button>
+</div>
+
+<div class="stats">
+<div class="stat"><strong>01</strong><small>Find a location</small></div>
+<div class="stat"><strong>02</strong><small>Compare homes</small></div>
+<div class="stat"><strong>03</strong><small>Find your fit</small></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section" id="areas">
+<div class="container">
+<div class="section-head">
+<div>
+<h2>Explore popular areas</h2>
+<p>Start your search in Bengaluru's popular neighbourhoods.</p>
+</div>
+</div>
+<div class="areas">
+<button class="area" onclick="chooseArea('HSR Layout')"><div class="area-icon">🌆</div><strong>HSR Layout</strong><small>Explore homes →</small></button>
+<button class="area" onclick="chooseArea('BTM Layout')"><div class="area-icon">🏙️</div><strong>BTM Layout</strong><small>Explore homes →</small></button>
+<button class="area" onclick="chooseArea('Koramangala')"><div class="area-icon">☕</div><strong>Koramangala</strong><small>Explore homes →</small></button>
+<button class="area" onclick="chooseArea('Whitefield')"><div class="area-icon">🚇</div><strong>Whitefield</strong><small>Explore homes →</small></button>
+<button class="area" onclick="chooseArea('Electronic City')"><div class="area-icon">💻</div><strong>Electronic City</strong><small>Explore homes →</small></button>
+</div>
+</div>
+</section>
+
+<section class="section section-soft" id="explore">
+<div class="container">
+<div class="section-head">
+<div>
+<h2>Find your next home</h2>
+<p>Browse available rental properties in Bengaluru.</p>
+</div>
+<span id="listingCount" style="color:#888;font-size:13px">Loading listings...</span>
+</div>
+
+<div class="filters">
+<input id="filterSearch" placeholder="🔎 Search property or area" oninput="renderProperties()">
+<select id="filterArea" onchange="renderProperties()">
+<option value="">All areas</option>
+<option>HSR Layout</option><option>BTM Layout</option>
+<option>Koramangala</option><option>Whitefield</option>
+<option>Electronic City</option><option>Marathahalli</option>
+<option>Indiranagar</option><option>Bellandur</option><option>Other</option>
+</select>
+<select id="filterType" onchange="renderProperties()">
+<option value="">All property types</option>
+<option value="PG">PG</option>
+<option value="Single Room">Single Room</option>
+<option value="Shared Room">Shared Room</option>
+<option value="1BHK">1 BHK</option>
+<option value="2BHK">2 BHK</option>
+</select>
+<select id="filterBudget" onchange="renderProperties()">
+<option value="">Any budget</option>
+<option value="5000">Up to ₹5,000</option>
+<option value="8000">Up to ₹8,000</option>
+<option value="12000">Up to ₹12,000</option>
+<option value="18000">Up to ₹18,000</option>
+<option value="25000">Up to ₹25,000</option>
+<option value="40000">Up to ₹40,000</option>
+</select>
+<select id="filterSort" onchange="renderProperties()">
+<option value="newest">Recently added</option>
+<option value="low">Price: low to high</option>
+<option value="high">Price: high to low</option>
+</select>
+</div>
+
+<div class="listing-grid" id="propertyGrid">
+<div class="empty"><strong>Loading homes...</strong>Please wait.</div>
+</div>
+</div>
+</section>
+
+<section class="section" id="how">
+<div class="container">
+<div class="section-head">
+<div>
+<h2>Finding a home made simple</h2>
+<p>Three simple steps to start your rental journey.</p>
+</div>
+</div>
+<div class="how-grid">
+<div class="how-card"><div class="how-number">01</div><h3>Explore properties</h3><p>Browse PGs, rooms and apartments. Filter listings by location, property type and monthly rent.</p></div>
+<div class="how-card"><div class="how-number">02</div><h3>Compare your options</h3><p>Review photos, amenities, rent and property descriptions before choosing a home.</p></div>
+<div class="how-card"><div class="how-number">03</div><h3>Connect with the owner</h3><p>Use the property's contact option when the secure contact-unlock service is available.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section section-soft" id="owners">
+<div class="container">
+<div class="owner-banner">
+<div>
+<h2>Have a property to rent?</h2>
+<p>Reach people searching for rooms, PGs and rental homes in Bengaluru.</p>
+</div>
+<button class="btn btn-orange" onclick="openOwnerModal()">Submit your property →</button>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="container">
+<div class="section-head">
+<div>
+<h2>Frequently asked questions</h2>
+<p>Some things you might want to know.</p>
+</div>
+</div>
+<div class="faq-grid">
+<details><summary>Is browsing properties free?</summary><p>Yes. You can browse public property listings and compare visible details for free.</p></details>
+<details><summary>How can I contact a property owner?</summary><p>Private contact details will be made available through a secure contact-unlock process after payment integration is completed.</p></details>
+<details><summary>Can I list my property?</summary><p>Property owners can submit their details for review. Listings should only be published after owner consent and verification.</p></details>
+<details><summary>Are all properties verified?</summary><p>Do not assume a listing is verified just because it appears on RentMe. Confirm the property and owner details before paying a deposit.</p></details>
+</div>
+</div>
+</section>
+
+<footer>
+<div class="container">
+<div class="footer-grid">
+<div>
+<a class="logo" href="#" style="color:white">rent<span>me.</span></a>
+<p style="margin-top:14px;max-width:300px">A simpler way to discover rental homes, PGs and rooms across Bengaluru.</p>
+</div>
+<div><h4>Explore</h4><p><a href="#explore">Rental properties</a></p><p><a href="#areas">Popular areas</a></p><p><a href="#how">How it works</a></p></div>
+<div><h4>For owners</h4><p><a href="#owners">List a property</a></p><p><a href="mailto:support@rentme.example">Contact support</a></p></div>
+</div>
+<div class="footer-bottom">© 2026 RentMe. All rights reserved. Bengaluru, India.</div>
+</div>
+</footer>
+
+<div class="modal" id="propertyModal" onclick="closeOnBackdrop(event,'propertyModal')">
+<div class="modal-box">
+<button class="modal-close" onclick="closeModal('propertyModal')">×</button>
+<div id="propertyDetails"></div>
+</div>
+</div>
+
+<div class="modal" id="ownerModal" onclick="closeOnBackdrop(event,'ownerModal')">
+<div class="modal-box">
+<button class="modal-close" onclick="closeModal('ownerModal')">×</button>
+<h2>List your property</h2>
+<p class="form-note">Submit your details for review. Your private contact details should not be published without your consent.</p>
+<form onsubmit="submitOwner(event)">
+<div class="form-group"><label>Owner name</label><input id="ownerName" required placeholder="Your full name"></div>
+<div class="form-group"><label>Phone number</label><input id="ownerPhone" required type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number"></div>
+<div class="form-group"><label>Property title</label><input id="ownerTitle" required placeholder="Example: Furnished PG near Metro"></div>
+<div class="form-group"><label>Area</label><input id="ownerArea" required placeholder="Example: HSR Layout"></div>
+<div class="form-group">
+<label>Property type</label>
+<select id="ownerType" required>
+<option value="">Select type</option>
+<option value="PG">PG</option>
+<option value="Single Room">Single Room</option>
+<option value="Shared Room">Shared Room</option>
+<option value="1BHK">1 BHK</option>
+<option value="2BHK">2 BHK</option>
+</select>
+</div>
+<div class="form-group"><label>Monthly rent (₹)</label><input id="ownerRent" type="number" min="1" required placeholder="Monthly rent"></div>
+<div class="form-group"><label>Property description</label><textarea id="ownerDescription" placeholder="Describe the property and amenities"></textarea></div>
+<p class="form-note">This form is a preview and does not yet store or publish submissions.</p>
+<button class="btn btn-orange" type="submit" style="width:100%">Submit for review</button>
+</form>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// 1. SUPABASE AND PAYMENT SETTINGS
+// ============================================
+
+const SUPABASE_URL = "https://znwcezzyyidpmszhegpy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5C51AhGwD33g6WjHrCrCNA_012TQ_nN";
+
+const RENTME_UPI_ID = "8050277743@axl";
+const RENTME_PAYMENT_AMOUNT = 10;
+
+function createRentMePaymentLink(property) {
+    const params = new URLSearchParams({
+        pa: RENTME_UPI_ID,
+        pn: "RentMe",
+        am: RENTME_PAYMENT_AMOUNT.toFixed(2),
+        cu: "INR",
+        tn: `RentMe contact unlock - ${property.title} - ${property.id}`
+    });
+
+    return "upi://pay?" + params.toString();
+}
+
+let rentmeDB = null;
+let properties = [];
+
+let favourites = JSON.parse(
+    localStorage.getItem("rentme_favourites") || "[]"
+).map(String);
+
+// ============================================
+// 2. CONNECT TO SUPABASE
+// ============================================
+
+function initializeSupabase() {
+    if (!window.supabase) {
+        showToast("Supabase library could not load.");
+        return false;
+    }
+
+    try {
+        rentmeDB = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+        return true;
+    } catch (error) {
+        console.error("Supabase initialization error:", error);
+        showToast("Could not initialize Supabase.");
+        return false;
+    }
+}
+
+// ============================================
+// 3. LOAD APPROVED PROPERTIES
+// ============================================
+
+async function loadProperties() {
+    if (!rentmeDB) return;
+
+    const grid = document.getElementById("propertyGrid");
+
+    grid.innerHTML =
+        '<div class="empty"><strong>Finding available homes...</strong>Loading listings.</div>';
+
+    const { data, error } = await rentmeDB
+        .from("properties")
+        .select("id,title,area,property_type,monthly_rent,image_url,description,amenities,status,created_at")
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Supabase loading error:", error);
+        grid.innerHTML =
+            '<div class="empty"><strong>Unable to load properties</strong>Check your Supabase connection and public read policy.</div>';
+        document.getElementById("listingCount").textContent =
+            "Connection error";
+        return;
+    }
+
+    properties = (data || []).map(p => ({
+        id: String(p.id),
+        title: p.title || "Rental property",
+        area: p.area || "Bengaluru",
+        rent: Number(p.monthly_rent || 0),
+        type: p.property_type || "Other",
+        description: p.description || "Contact the owner for more information.",
+        amenities: Array.isArray(p.amenities) ? p.amenities : [],
+        image: p.image_url ||
+            "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900",
+        createdAt: p.created_at
+    }));
+
+    renderProperties();
+}
+
+// ============================================
+// 4. PROPERTY FILTERS AND LISTINGS
+// ============================================
+
+function renderProperties() {
+    const search = document.getElementById("filterSearch").value.toLowerCase().trim();
+    const area = document.getElementById("filterArea").value.toLowerCase();
+    const type = document.getElementById("filterType").value;
+    const budget = Number(document.getElementById("filterBudget").value || 0);
+    const sort = document.getElementById("filterSort").value;
+
+    let filtered = properties.filter(p => {
+        const matchesSearch =
+            !search ||
+            p.title.toLowerCase().includes(search) ||
+            p.area.toLowerCase().includes(search) ||
+            p.description.toLowerCase().includes(search);
+
+        const matchesArea = !area || p.area.toLowerCase().includes(area);
+        const matchesType = !type || p.type === type;
+        const matchesBudget = !budget || p.rent <= budget;
+
+        return matchesSearch && matchesArea && matchesType && matchesBudget;
+    });
+
+    if (sort === "low") filtered.sort((a, b) => a.rent - b.rent);
+    if (sort === "high") filtered.sort((a, b) => b.rent - a.rent);
+
+    if (sort === "newest") {
+        filtered.sort((a, b) =>
+            new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+        );
+    }
+
+    document.getElementById("listingCount").textContent =
+        filtered.length + (filtered.length === 1 ? " property" : " properties");
+
+    const grid = document.getElementById("propertyGrid");
+
+    if (!filtered.length) {
+        grid.innerHTML =
+            '<div class="empty"><strong>No properties found</strong>Try changing your filters.</div>';
+        return;
+    }
+
+    grid.innerHTML = filtered.map(p => `
+        <article class="property">
+            <div class="property-image">
+                <img src="${escapeHTML(p.image)}"
+                     alt="${escapeHTML(p.title)}"
+                     loading="lazy"
+                     onerror="this.src='https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900'">
+
+                <span class="tag">${escapeHTML(p.type)}</span>
+
+                <button class="heart"
+                        aria-label="Save property"
+                        onclick="toggleFavourite('${p.id}')">
+                    ${favourites.includes(p.id) ? "❤️" : "♡"}
+                </button>
+            </div>
+
+            <div class="property-content">
+                <h3>${escapeHTML(p.title)}</h3>
+                <div class="location">📍 ${escapeHTML(p.area)}, Bengaluru</div>
+
+                <div class="price">
+                    ₹${p.rent.toLocaleString("en-IN")}
+                    <small>/ month</small>
+                </div>
+
+                <div class="amenities">
+                    ${p.amenities.slice(0, 3).map(a =>
+                        `<span class="amenity">${escapeHTML(a)}</span>`
+                    ).join("")}
+                </div>
+
+                <div class="card-bottom">
+                    <small>Monthly rent</small>
+                    <button class="btn btn-orange"
+                            onclick="openProperty('${p.id}')">
+                        View details →
+                    </button>
+                </div>
+            </div>
+        </article>
+    `).join("");
+}
+
+// ============================================
+// 5. OPEN PROPERTY DETAILS
+// ============================================
+
+function openProperty(id) {
+    const p = properties.find(
+        item => String(item.id) === String(id)
+    );
+
+    if (!p) return;
+
+    document.getElementById("propertyDetails").innerHTML = `
+        <img class="detail-image"
+             src="${escapeHTML(p.image)}"
+             alt="${escapeHTML(p.title)}">
+
+        <h2 style="margin-top:17px">
+            ${escapeHTML(p.title)}
+        </h2>
+
+        <div class="location">
+            📍 ${escapeHTML(p.area)}, Bengaluru
+        </div>
+
+        <div class="detail-price">
+            ₹${p.rent.toLocaleString("en-IN")}
+            <small style="font:500 13px DM Sans;color:#888">/ month</small>
+        </div>
+
+        <p class="detail-description">
+            ${escapeHTML(p.description)}
+        </p>
+
+        <h3 style="font-size:14px;margin:18px 0 8px">Amenities</h3>
+
+        <div class="amenities">
+            ${p.amenities.map(a =>
+                `<span class="amenity">${escapeHTML(a)}</span>`
+            ).join("") || "Not specified"}
+        </div>
+
+        <div style="background:#fff5ed;padding:15px;border-radius:12px;margin-top:18px">
+            <strong>Owner contact unlock</strong>
+
+            <p class="form-note">
+                This button opens a ₹10 UPI payment request.
+                Contact details will remain locked until payment verification is implemented.
+            </p>
+
+            <button class="btn btn-orange"
+                    style="width:100%"
+                    onclick="startRentMePayment('${p.id}')">
+                Unlock contact · ₹10
+            </button>
+        </div>
+    `;
+
+    document.getElementById("propertyModal").classList.add("show");
+}
+
+// ============================================
+// 6. START UPI PAYMENT REQUEST
+// ============================================
+
+function startRentMePayment(propertyId) {
+    const property = properties.find(
+        item => String(item.id) === String(propertyId)
+    );
+
+    if (!property) {
+        showToast("Property not found.");
+        return;
+    }
+
+    if (!RENTME_UPI_ID || !RENTME_UPI_ID.includes("@")) {
+        showToast("Please check your UPI ID.");
+        return;
+    }
+
+    const paymentLink = createRentMePaymentLink(property);
+
+    // This opens a compatible UPI app.
+    // It does not verify whether payment succeeded.
+    window.location.href = paymentLink;
+}
+
+// ============================================
+// 7. FAVOURITES
+// ============================================
+
+function toggleFavourite(id) {
+    id = String(id);
+
+    if (favourites.includes(id)) {
+        favourites = favourites.filter(x => x !== id);
+        showToast("Removed from favourites");
+    } else {
+        favourites.push(id);
+        showToast("Added to favourites ❤️");
+    }
+
+    localStorage.setItem(
+        "rentme_favourites",
+        JSON.stringify(favourites)
+    );
+
+    renderProperties();
+}
+
+// ============================================
+// 8. SEARCH AND AREA SHORTCUTS
+// ============================================
+
+function heroSearch() {
+    document.getElementById("filterSearch").value =
+        document.getElementById("heroArea").value;
+
+    document.getElementById("filterType").value =
+        document.getElementById("heroType").value;
+
+    document.getElementById("filterBudget").value =
+        document.getElementById("heroBudget").value;
+
+    renderProperties();
+    scrollToListings();
+}
+
+function chooseArea(area) {
+    document.getElementById("filterArea").value = area;
+    document.getElementById("filterSearch").value = "";
+    renderProperties();
+    scrollToListings();
+}
+
+function scrollToListings() {
+    document.getElementById("explore").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// ============================================
+// 9. OWNER FORM PREVIEW
+// ============================================
+
+function openOwnerModal() {
+    document.getElementById("ownerModal").classList.add("show");
+}
+
+function submitOwner(event) {
+    event.preventDefault();
+
+    showToast("Preview only: owner submission is not connected yet.");
+    closeModal("ownerModal");
+}
+
+// ============================================
+// 10. MODALS AND NOTIFICATIONS
+// ============================================
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove("show");
+}
+
+function closeOnBackdrop(event, id) {
+    if (event.target.id === id) {
+        closeModal(id);
+    }
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    clearTimeout(window.rentmeToastTimer);
+
+    window.rentmeToastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3000);
+}
+
+// ============================================
+// 11. SAFE TEXT DISPLAY
+// ============================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// ============================================
+// 12. START WEBSITE
+// ============================================
+
+if (initializeSupabase()) {
+    loadProperties();
+}
+</script>
+
+</body>
+</html>
